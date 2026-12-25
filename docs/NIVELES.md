@@ -45,6 +45,7 @@ clase escrita a mano.
 | `exit` | Salida de la sala. Redimensionable. | |
 | `wind` | Corriente de aire ascendente. Redimensionable. | |
 | `tusk` | Colmillo de mamut: +1 golpe por recarga hasta el final del capítulo. | |
+| `feather` | Pluma: manteniendo salto al caer se planea. Dura hasta salir de la sala, morir o tocar fuego; entonces reaparece en su sitio. | |
 
 ## Comprobar que una sala se puede pasar
 
@@ -97,6 +98,8 @@ un 80 % de partidas ganadas. Reglas prácticas que han salido de jugar así:
   en cada rebote y la cadena acaba fallando.
 - Sobre una roca, deja libre la altura del impulso (**4,6 tiles** la roca,
   **7,7** el hueso) contando desde lo más alto que se puede golpear.
+- Planeando con la pluma se avanzan **3 tiles por cada uno que se baja**; deja
+  al menos 2 filas de sobra en el aterrizaje.
 - Una corriente tiene que servir también si el jugador sube hasta arriba antes
   de moverse.
 
@@ -111,7 +114,7 @@ de grosor (para las rocas grandes); el espacio de juego no cambia.
 ## Prototipar en ASCII
 
 `tools/ascii2tmj.py` convierte una sala en texto (mismos caracteres que los
-tests: `#`, `^ v < >`, `P`, `o x b m e w`, `f`, `E`, `u` corriente, `t`
+tests: `#`, `^ v < >`, `P`, `o x b m e w`, `f`, `E`, `u` corriente, `p` pluma, `t`
 colmillo) a `.tmj` con autotiling y
 una línea `;! strikes=2` para las propiedades de la sala; las celdas `u`
 contiguas se juntan en rectángulos `wind`) y decoración (matas, estalactitas y una capa `deco_rocas` con rocas grandes

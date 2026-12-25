@@ -32,6 +32,9 @@ pub enum ZoneKind {
     /// Colmillo de mamut: al cogerlo, doble carga de golpe para el resto
     /// del capítulo.
     Tusk,
+    /// Pluma: al cogerla se puede planear hasta salir de la sala, morir o
+    /// quemarla. Reaparece en su sitio mientras no se lleve.
+    Feather,
 }
 
 /// Rectángulo de efecto en píxeles.
@@ -82,8 +85,8 @@ impl ObjectDef {
 /// - `P` punto de aparición del jugador (sus pies, centrados en la celda)
 /// - `o` roca, `x` roca frágil, `b` hueso colgante, `m` musgo (golpeables)
 /// - `e` escarabajo, `w` murciélago (enemigos golpeables)
-/// - `f` fuego, `E` salida, `u` corriente de aire, `t` colmillo (zonas de
-///   una celda)
+/// - `f` fuego, `E` salida, `u` corriente de aire, `t` colmillo,
+///   `p` pluma (zonas de una celda)
 /// - Línea `;! strikes=N`: golpes por recarga en la sala (como mínimo).
 #[derive(Clone, Debug)]
 pub struct TileMap {
@@ -220,6 +223,7 @@ impl TileMap {
                     'E' => m.zones.push(zone(ZoneKind::Exit)),
                     'u' => m.zones.push(zone(ZoneKind::Wind)),
                     't' => m.zones.push(zone(ZoneKind::Tusk)),
+                    'p' => m.zones.push(zone(ZoneKind::Feather)),
                     c => match StrikeKind::from_char(c) {
                         Some(kind) => m.objects.push(ObjectDef::new(kind, cell_center)),
                         None => return Err(format!("carácter desconocido '{c}' en ({tx},{ty})")),

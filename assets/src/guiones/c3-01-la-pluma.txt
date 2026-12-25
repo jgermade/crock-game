@@ -1,0 +1,3 @@
+R x>18.7         # coge la pluma de paso
+RJ suelo         # mantener salto: saltar y planear
+R 3

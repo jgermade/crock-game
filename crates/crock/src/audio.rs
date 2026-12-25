@@ -97,9 +97,27 @@ impl AudioCallback<f32> for Mixer {
     }
 }
 
+/// Flujo de audio que se cierra sin carreras. `AudioStreamWithCallback` libera
+/// el callback antes de destruir el flujo, y el hilo de audio puede estar
+/// usándolo todavía (el juego se quedaba colgado al salir). Quitar antes el
+/// callback espera a que acabe el que esté en curso y evita que haya más.
+struct Stream<CB>(AudioStreamWithCallback<CB>);
+
+impl<CB> Drop for Stream<CB> {
+    fn drop(&mut self) {
+        unsafe {
+            sdl3::sys::audio::SDL_SetAudioStreamGetCallback(
+                self.0.raw(),
+                None,
+                std::ptr::null_mut(),
+            );
+        }
+    }
+}
+
 pub struct Audio {
     tx: Sender<Cmd>,
-    _stream: Option<AudioStreamWithCallback<Mixer>>,
+    _stream: Option<Stream<Mixer>>,
 }
 
 impl Audio {
@@ -124,7 +142,7 @@ impl Audio {
             match audio.open_playback_stream(&spec, mixer) {
                 Ok(s) => {
                     let _ = s.resume();
-                    Some(s)
+                    Some(Stream(s))
                 }
                 Err(e) => {
                     eprintln!("[crock] sin audio: {e}");
@@ -323,6 +341,61 @@ mod tests {
                 s.iter().all(|v| v.is_finite() && v.abs() < 3.0),
                 "sonido {i} fuera de rango"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests_close {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+    use std::time::Duration;
+
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    static CALLS: AtomicU32 = AtomicU32::new(0);
+    static FREED_IN_USE: AtomicBool = AtomicBool::new(false);
+
+    /// Callback lento que detecta si lo liberan mientras se ejecuta.
+    struct Slow;
+
+    impl AudioCallback<f32> for Slow {
+        fn callback(&mut self, stream: &mut AudioStream, requested: i32) {
+            BUSY.store(true, SeqCst);
+            CALLS.fetch_add(1, SeqCst);
+            std::thread::sleep(Duration::from_millis(20));
+            let _ = stream.put_data_f32(&vec![0.0; requested.max(0) as usize]);
+            BUSY.store(false, SeqCst);
+        }
+    }
+
+    impl Drop for Slow {
+        fn drop(&mut self) {
+            if BUSY.load(SeqCst) {
+                FREED_IN_USE.store(true, SeqCst);
+            }
+        }
+    }
+
+    #[test]
+    fn closing_waits_for_the_audio_thread() {
+        sdl3::hint::set("SDL_AUDIO_DRIVER", "dummy");
+        let sdl = sdl3::init().unwrap();
+        let audio = sdl.audio().unwrap();
+        let spec = AudioSpec {
+            freq: Some(RATE as i32),
+            channels: Some(1),
+            format: Some(AudioFormat::f32_sys()),
+        };
+        for _ in 0..5 {
+            let before = CALLS.load(SeqCst);
+            let stream = Stream(audio.open_playback_stream(&spec, Slow).unwrap());
+            stream.0.resume().unwrap();
+            // Cerrar justo con un callback a medias.
+            while CALLS.load(SeqCst) == before || !BUSY.load(SeqCst) {
+                std::thread::yield_now();
+            }
+            drop(stream);
+            assert!(!FREED_IN_USE.load(SeqCst), "liberado en pleno uso");
         }
     }
 }

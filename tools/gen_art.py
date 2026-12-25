@@ -31,6 +31,11 @@ K = T / 16  # las formas se diseñan en coordenadas de 16 y se muestrean a T
 PALETTE = {
     ".": None,
     "k": (22, 18, 26),  # contorno
+    # pluma
+    "[": (170, 240, 214),
+    "]": (70, 190, 170),
+    ")": (38, 118, 128),
+    "(": (250, 236, 206),
     # piedra (de oscuro a claro)
     "0": (34, 28, 38),
     "1": (52, 44, 54),
@@ -595,6 +600,26 @@ TUSK = [
 ]
 
 
+FEATHER = [
+    "............kkk.",
+    ".........kkk[[k.",
+    ".......kk[[](]k.",
+    "......k[[[](]]k.",
+    ".....k[[[](]]k..",
+    "....k[[[](]]]k..",
+    "....k[[](]]]k...",
+    "...k[[](]]]k....",
+    "...k[](]]))k....",
+    "...k](]]))k.....",
+    "...k(]))kk......",
+    "..k(kkkk........",
+    ".k(k............",
+    "k(k.............",
+    "kk..............",
+    "................",
+]
+
+
 # --- Crock: viene de su hoja de sprites (tools/import_crock.py) -------------
 
 
@@ -683,6 +708,7 @@ def objetos():
         ("exit", exit_arrow()),
         ("wind", wind()),
         ("tusk", scaled(from_rows(TUSK, 16, 16))),
+        ("feather", scaled(from_rows(FEATHER, 16, 16))),
     ]
 
 

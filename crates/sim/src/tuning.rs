@@ -85,6 +85,10 @@ pub struct Tuning {
     /// hacia ella (px/s²).
     pub wind_rise: f32,
     pub wind_accel: f32,
+
+    /// Pluma: velocidad de caída planeando (px/s) y frenada hasta ella (px/s²).
+    pub glide_fall: f32,
+    pub glide_brake: f32,
 }
 
 impl Default for Tuning {
@@ -129,6 +133,8 @@ impl Default for Tuning {
             ledge_regrab: 0.25,
             wind_rise: 100.0,
             wind_accel: 1100.0,
+            glide_fall: 30.0,
+            glide_brake: 1500.0,
         }
     }
 }
@@ -175,6 +181,8 @@ impl Tuning {
             "ledge_regrab" => &mut self.ledge_regrab,
             "wind_rise" => &mut self.wind_rise,
             "wind_accel" => &mut self.wind_accel,
+            "glide_fall" => &mut self.glide_fall,
+            "glide_brake" => &mut self.glide_brake,
             _ => return None,
         })
     }

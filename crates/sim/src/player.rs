@@ -52,6 +52,10 @@ pub struct Player {
     pub burning: bool,
     /// Dentro de una corriente de aire (lo fija el mundo antes de cada tick).
     pub in_wind: bool,
+    /// Lleva la pluma: manteniendo salto al caer, planea.
+    pub feather: bool,
+    /// Planeando en este tick (también para dibujar).
+    pub gliding: bool,
     /// Golpes por recarga (lo fija el mundo: constantes, sala y colmillo).
     pub max_strikes: u8,
     /// Colgado de una cornisa: lado de la pared (-1 o 1), 0 si no.
@@ -91,6 +95,8 @@ impl Player {
             strike_aim: (0, 0),
             burning: false,
             in_wind: false,
+            feather: false,
+            gliding: false,
             max_strikes: 1,
             hanging: 0,
             regrab: 0,
@@ -126,13 +132,15 @@ impl Player {
 
     /// Fuego: mientras se está dentro no hay golpes (ni recarga).
     pub(crate) fn set_burning(&mut self, burning: bool, events: &mut Vec<SimEvent>) {
-        if burning && (self.strikes > 0 || self.strike_window > 0) {
+        if burning && (self.strikes > 0 || self.strike_window > 0 || self.feather) {
             events.push(SimEvent::Burn { at: self.center() });
         }
         if burning {
             self.strikes = 0;
             self.strike_window = 0;
             self.strike_buffer = 0;
+            self.feather = false;
+            self.gliding = false;
         }
         self.burning = burning;
     }
@@ -162,6 +170,7 @@ impl Player {
         events: &mut Vec<SimEvent>,
     ) -> Option<Hit> {
         self.prev = self.exact_pos();
+        self.gliding = false;
 
         // --- Suelo, coyote time y buffer de salto -------------------------
         let was_on_ground = self.on_ground;
@@ -255,12 +264,20 @@ impl Player {
             self.on_ground = false;
         } else if !self.on_ground {
             let near_apex = self.vel.1.abs() < t.half_grav_threshold;
+            // Pluma: manteniendo salto (y sin pulsar abajo) la caída se frena
+            // hasta `glide_fall`; al soltar se vuelve a caer normal.
+            self.gliding = self.feather && input.jump_held && input.y <= 0 && self.vel.1 > 0.0;
             let g = if near_apex && input.jump_held {
                 t.gravity * 0.5
             } else {
                 t.gravity
             };
-            self.vel.1 = approach(self.vel.1, max_fall, g * DT);
+            if self.gliding && self.vel.1 > t.glide_fall {
+                self.vel.1 = approach(self.vel.1, t.glide_fall, t.glide_brake * DT);
+            } else {
+                let limit = if self.gliding { t.glide_fall } else { max_fall };
+                self.vel.1 = approach(self.vel.1, limit, g * DT);
+            }
         }
 
         // --- Salto variable -----------------------------------------------

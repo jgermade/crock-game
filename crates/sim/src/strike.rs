@@ -1,6 +1,7 @@
 //! El golpe con la porra: objetos golpeables (incluidos los enemigos),
 //! detección e impulso.
 
+use crate::map::ZoneKind;
 use crate::{DT, ObjectDef, Player, TILE, TileMap, Tuning, secs_to_ticks};
 
 /// Tipos de objeto golpeable. Cada uno con su carácter en los mapas ASCII y
@@ -238,7 +239,8 @@ pub enum SimEvent {
         at: (f32, f32),
         kind: StrikeKind,
     },
-    /// El jugador entra en fuego con la porra cargada: se queda sin golpes.
+    /// El jugador entra en fuego con la porra cargada o con la pluma: se queda
+    /// sin golpes y sin pluma.
     Burn {
         at: (f32, f32),
     },
@@ -258,9 +260,10 @@ pub enum SimEvent {
     Grab {
         at: (f32, f32),
     },
-    /// El jugador coge el colmillo de mamut (doble carga de golpe).
+    /// El jugador coge el colmillo de mamut o la pluma.
     Pickup {
         at: (f32, f32),
+        kind: ZoneKind,
     },
     /// El jugador toca suelo, con la velocidad de caída que llevaba (px/s).
     Land {

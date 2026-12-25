@@ -254,8 +254,9 @@ mod tests {
             std::fs::read_to_string(root.join(&p)).unwrap_or_else(|e| panic!("{p}: {e}"))
         };
         let (tuning, _) = Tuning::parse(&read("tuning.cfg".into()));
-        for chapter in ["levels/capitulo1.txt", "levels/capitulo2.txt"] {
-            for room in read(chapter.into()).lines().map(str::trim) {
+        for chapter in 1..=3 {
+            let chapter = format!("levels/capitulo{chapter}.txt");
+            for room in read(chapter).lines().map(str::trim) {
                 let Some(name) = room.strip_suffix(".tmj").filter(|_| !room.starts_with('#'))
                 else {
                     continue;

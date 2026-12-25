@@ -1,0 +1,18 @@
+R x>8.3
+RJ x>11.6
+- y<11
+R x>16.5
+- suelo
+R x>21.8         # coge la pluma
+RJ bicho<1.8
+JDX golpe        # murciélago
+RJ x>42.6
+- y<10           # segunda corriente
+R x>45.3
+RJ x>48.5
+R y>11.5         # soltar: por debajo del fuego
+RJ x>58.4
+J y>13.3
+JDX golpe        # roca
+RJ suelo
+R 3

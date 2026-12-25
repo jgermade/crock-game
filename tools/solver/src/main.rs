@@ -186,6 +186,7 @@ fn score(w: &World, field: &[f32]) -> f32 {
     d - w.player.strikes as f32 * 0.5
         - if w.player.on_ground { 0.5 } else { 0.0 }
         - w.bonus_strikes as f32 * 8.0
+        - if w.player.feather { 8.0 } else { 0.0 }
 }
 
 /// Estado discretizado para la lista de visitados y la deduplicación.
@@ -203,7 +204,7 @@ fn key(w: &World) -> Key {
             | (((o.cooldown > 0) as u64) << 3);
         objs |= bits << (i * 4);
     }
-    objs ^= (w.bonus_strikes as u64) << 63;
+    objs ^= (w.bonus_strikes as u64) << 63 | (w.player.feather as u64) << 62;
     // Los enemigos se mueven: su posición aproximada también cuenta (esperar
     // a que un bicho pase es una jugada distinta).
     for o in w.objects.iter().filter(|o| o.hostile()) {
@@ -550,7 +551,7 @@ fn trace(map: TileMap, tuning: Tuning, path: &str) {
             let what = match e {
                 SimEvent::Strike { kind, dir, .. } => format!("golpe {kind:?} {dir:?}"),
                 SimEvent::Grab { .. } => "agarre".into(),
-                SimEvent::Pickup { .. } => "colmillo".into(),
+                SimEvent::Pickup { kind, .. } => format!("coge {kind:?}"),
                 SimEvent::Burn { .. } => "quemado".into(),
                 SimEvent::Death { .. } => "MUERE".into(),
                 SimEvent::Whiff => "golpe al aire".into(),

@@ -3,7 +3,7 @@
 Platformer 2D de precisión: Crock, un cavernícola melenudo con una porra que,
 en lugar de doble salto, **golpea objetos para impulsarse**. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Estado: Fases 0–4 hechas salvo el ajuste en hardware real y lo de Steam. **Capítulo 2** jugable: corrientes de aire y el colmillo de mamut (doble carga de golpe).
+Estado: Fases 0–4 hechas salvo el ajuste en hardware real y lo de Steam. **Capítulo 2** jugable: corrientes de aire y el colmillo de mamut (doble carga de golpe). **Capítulo 3** jugable: la pluma para planear.
 
 ![Pixel art de cROCK](docs/arte.png)
 
@@ -132,6 +132,20 @@ ellos. Cómo hacer salas nuevas: [docs/NIVELES.md](docs/NIVELES.md).
 
 Con doble carga, unos puntos sobre la cabeza de Crock indican los golpes que
 le quedan.
+
+## Capítulo 3: El barranco
+
+La **pluma** permite planear: en el aire, manteniendo salto, Crock cae despacio
+y avanza 3 tiles por cada uno que baja; al soltar, cae normal. Dura lo que dura
+la sala, y el fuego la quema (reaparece donde estaba).
+
+| Sala | Introduce |
+|---|---|
+| 1. La pluma | Planear sobre un foso ancho. |
+| 2. Rebote y vuelo | Planear hasta una roca, golpearla y seguir planeando. |
+| 3. El pozo | Bajar planeando de lado a lado sobre pinchos. |
+| 4. Plumas y brasas | Soltar para pasar por debajo del fuego y rebotar para pasar por encima. |
+| 5. El barranco | Todo junto: corrientes, murciélago, fuego y roca. |
 
 ## Menús, opciones y audio (Fase 4)
 

@@ -169,8 +169,12 @@ impl Fx {
                     );
                 }
             }
-            SimEvent::Pickup { at } => {
-                // Destello de marfil.
+            SimEvent::Pickup { at, kind } => {
+                // Destello del color de lo cogido: pluma o marfil.
+                let color = match kind {
+                    crock_sim::ZoneKind::Feather => (110, 220, 195),
+                    _ => (250, 238, 200),
+                };
                 self.burst(
                     at,
                     (0.0, -1.0),
@@ -180,7 +184,7 @@ impl Fx {
                         spread: 6.3,
                         life: 0.6,
                         gravity: 40.0,
-                        color: (250, 238, 200),
+                        color,
                     },
                 );
             }

@@ -24,7 +24,7 @@ TOP_VARIANTS = (1, 14)
 DARK_VARIANTS = (2, 13)
 SPIKES = {"^": 3, "v": 4, "<": 5, ">": 6}
 STALACTITE, TUFT, PEBBLES = 7, 8, 9
-OBJECTS = {"P": 0, "o": 1, "x": 2, "b": 3, "m": 4, "e": 5, "w": 6, "f": 7, "E": 8, "t": 10}
+OBJECTS = {"P": 0, "o": 1, "x": 2, "b": 3, "m": 4, "e": 5, "w": 6, "f": 7, "E": 8, "t": 10, "p": 11}
 WIND = "u"  # corrientes: se juntan en rectángulos de clase `wind`
 
 

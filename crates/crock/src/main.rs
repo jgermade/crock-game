@@ -558,6 +558,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     banner = Some((msg, frame_start));
                     world.deaths = 0;
                 }
+                SimEvent::Pickup {
+                    kind: crock_sim::ZoneKind::Feather,
+                    ..
+                } if world.room == 0 => {
+                    banner = Some(("Manten salto en el aire para planear".into(), frame_start));
+                }
                 SimEvent::Strike { .. } if settings.rumble => input.rumble(0.35, 0.6, 70),
                 SimEvent::Death { .. } if settings.rumble => input.rumble(0.8, 0.4, 180),
                 SimEvent::Grab { .. } if settings.rumble => input.rumble(0.2, 0.1, 40),

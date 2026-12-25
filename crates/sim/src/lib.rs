@@ -139,6 +139,11 @@ impl World {
         self.bonus_strikes == 0
     }
 
+    /// ¿Está la pluma en su sitio? (Sólo se lleva una a la vez.)
+    pub fn feather_available(&self) -> bool {
+        !self.player.feather
+    }
+
     /// Muerte: se cuenta, se avisa y se reinicia la sala en el mismo tick.
     pub fn die(&mut self) {
         let at = self.player.center();
@@ -166,6 +171,7 @@ impl World {
         mix(p.vel.1.to_bits() as u64);
         mix(p.strikes as u64);
         mix(self.bonus_strikes as u64);
+        mix(p.feather as u64);
         for o in &self.objects {
             mix(o.cooldown as u64 | (o.broken as u64) << 32);
             mix(o.center.0.to_bits() as u64 | (o.center.1.to_bits() as u64) << 32);
@@ -242,6 +248,7 @@ pub fn step(world: &mut World, input: &Input) {
     let mut in_fire = false;
     let mut at_exit = false;
     let mut tusk = None;
+    let mut feather = None;
     for z in &world.map.zones {
         if z.overlaps(x, y, w, h) {
             match z.kind {
@@ -249,6 +256,7 @@ pub fn step(world: &mut World, input: &Input) {
                 ZoneKind::Exit => at_exit = true,
                 ZoneKind::Wind => {}
                 ZoneKind::Tusk => tusk = Some(z),
+                ZoneKind::Feather => feather = Some(z),
             }
         }
     }
@@ -261,7 +269,17 @@ pub fn step(world: &mut World, input: &Input) {
             world.player.strikes = world.player.max_strikes;
         }
         let at = ((z.x + z.w / 2) as f32, (z.y + z.h / 2) as f32);
-        world.events.push(SimEvent::Pickup { at });
+        let kind = ZoneKind::Tusk;
+        world.events.push(SimEvent::Pickup { at, kind });
+    }
+    if let Some(z) = feather
+        && world.feather_available()
+        && !in_fire
+    {
+        world.player.feather = true;
+        let at = ((z.x + z.w / 2) as f32, (z.y + z.h / 2) as f32);
+        let kind = ZoneKind::Feather;
+        world.events.push(SimEvent::Pickup { at, kind });
     }
     world.player.set_burning(in_fire, &mut world.events);
 
@@ -279,6 +297,8 @@ mod test_util;
 mod tests;
 #[cfg(test)]
 mod tests_ch2;
+#[cfg(test)]
+mod tests_ch3;
 #[cfg(test)]
 mod tests_ledge;
 #[cfg(test)]

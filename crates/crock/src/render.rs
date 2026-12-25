@@ -261,7 +261,13 @@ fn draw_zones(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx) 
             }
             ZoneKind::Tusk => {
                 if world.tusk_available() {
-                    draw_tusk(canvas, world, view, gfx, z);
+                    draw_pickup(canvas, world, view, gfx, z, TUSK_SPRITE);
+                }
+                continue;
+            }
+            ZoneKind::Feather => {
+                if world.feather_available() {
+                    draw_pickup(canvas, world, view, gfx, z, FEATHER_SPRITE);
                 }
                 continue;
             }
@@ -342,13 +348,14 @@ fn draw_wind(canvas: &mut WindowCanvas, world: &World, view: &View, z: &crock_si
     canvas.set_blend_mode(sdl3::render::BlendMode::None);
 }
 
-/// Colmillo de mamut: flota y brilla hasta que se coge.
-fn draw_tusk(
+/// Objeto que se coge (colmillo, pluma): flota y brilla hasta entonces.
+fn draw_pickup(
     canvas: &mut WindowCanvas,
     world: &World,
     view: &View,
     gfx: &Gfx,
     z: &crock_sim::Zone,
+    sprite: u32,
 ) {
     let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
     let (cx, cy) = (
@@ -366,7 +373,7 @@ fn draw_tusk(
     match &gfx.objetos {
         Some(s) => s.draw(
             canvas,
-            TUSK_SPRITE,
+            sprite,
             view.rect(cx - 4.0, cy - 4.0, 8.0, 8.0),
             false,
         ),
@@ -377,8 +384,9 @@ fn draw_tusk(
     }
 }
 
-/// Índice del colmillo en `objetos.png` (ver `tools/gen_art.py`).
+/// Índices en `objetos.png` (ver `tools/gen_art.py`).
 const TUSK_SPRITE: u32 = 10;
+const FEATHER_SPRITE: u32 = 11;
 
 fn sprite_index(kind: StrikeKind) -> u32 {
     match kind {
@@ -494,6 +502,42 @@ fn draw_swoosh(canvas: &mut WindowCanvas, p: &Player, c: (f32, f32), view: &View
     canvas.set_blend_mode(sdl3::render::BlendMode::None);
 }
 
+/// La pluma que lleva Crock: detrás de la cabeza o, planeando, en alto con un
+/// balanceo y unas estelas que dejan ver que la caída va frenada.
+fn draw_feather(
+    canvas: &mut WindowCanvas,
+    world: &World,
+    head: (f32, f32),
+    view: &View,
+    gfx: &Gfx,
+) {
+    let p = &world.player;
+    let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
+    let side = p.facing as f32;
+    let (x, y, size) = if p.gliding {
+        let sway = (secs * 6.0).sin();
+        canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
+        for (i, dx) in [-5.0f32, 0.0, 5.0].into_iter().enumerate() {
+            let k = (secs * 3.0 + i as f32 / 3.0).fract();
+            canvas.set_draw_color(Color::RGBA(190, 245, 230, (150.0 * (1.0 - k)) as u8));
+            let (sx, sy) = (head.0 + dx, head.1 - 4.0 - 7.0 * k);
+            let _ = canvas.fill_rect(view.rect(sx, sy, 1.0 / ART, 3.0));
+        }
+        canvas.set_blend_mode(sdl3::render::BlendMode::None);
+        (head.0 + sway, head.1 - 6.0, 10.0)
+    } else {
+        (head.0 - side * 3.5, head.1 - 1.5, 7.0)
+    };
+    let rect = view.rect(x - size / 2.0, y - size / 2.0, size, size);
+    match &gfx.objetos {
+        Some(s) => s.draw(canvas, FEATHER_SPRITE, rect, p.facing > 0 && !p.gliding),
+        None => {
+            canvas.set_draw_color(Color::RGB(70, 190, 170));
+            let _ = canvas.fill_rect(view.rect(x - 1.0, y - 3.0, 2.0, 6.0));
+        }
+    }
+}
+
 fn draw_player(
     canvas: &mut WindowCanvas,
     world: &World,
@@ -584,6 +628,10 @@ fn draw_player(
             let _ =
                 canvas.fill_rect(view.rect(cx + dir.0 * d - 1.0, cy + dir.1 * d - 1.0, 2.0, 2.0));
         }
+    }
+
+    if p.feather {
+        draw_feather(canvas, world, (cx, y), view, gfx);
     }
 
     if p.swing > 0 {
