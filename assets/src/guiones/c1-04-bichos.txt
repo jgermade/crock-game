@@ -1,0 +1,21 @@
+R x>7.5
+RJ x>11.2
+J y>17.4
+JDX golpe        # escarabajo aturdido
+- suelo
+R x>14.2
+- bicho<5.2
+RJ bicho<1.8
+JDX golpe        # murciélago
+RJ x>24.2
+RJ y>13.6
+JDX golpe        # roca
+R x>29.4
+- suelo
+- bicho<2.2      # segundo escarabajo: rebotar en él
+J 0.3
+J y>17.4
+JDX golpe
+RJ 0.5
+R 0.4
+RJ 2

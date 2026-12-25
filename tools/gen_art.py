@@ -31,6 +31,11 @@ K = T / 16  # las formas se diseñan en coordenadas de 16 y se muestrean a T
 PALETTE = {
     ".": None,
     "k": (22, 18, 26),  # contorno
+    # pluma
+    "[": (170, 240, 214),
+    "]": (70, 190, 170),
+    ")": (38, 118, 128),
+    "(": (250, 236, 206),
     # piedra (de oscuro a claro)
     "0": (34, 28, 38),
     "1": (52, 44, 54),
@@ -99,6 +104,9 @@ PALETTE = {
     "w": (128, 86, 46),
     "x": (176, 124, 72),
     "X": (210, 164, 106),
+    # corriente de aire
+    "v": (196, 220, 240),
+    "V": (132, 164, 204),
     # salida
     "z": (250, 234, 160),
     "Z": (206, 178, 96),
@@ -557,6 +565,61 @@ def exit_arrow():
     return c
 
 
+def wind():
+    """Corriente de aire (icono para el editor; en el juego se anima)."""
+    c = Canvas(T, T)
+    for cx, cy in ((4, 9), (11, 4)):
+        for y in range(T):
+            for x in range(T):
+                dx, dy = u(x) - cx, u(y) - cy
+                head = 0 <= dy <= 3 and abs(dx) <= dy * 0.9
+                shaft = abs(dx) <= 0.7 and 3 < dy <= 9
+                if head or shaft:
+                    c.set(x, y, "v" if dx <= 0 else "V")
+    c.outline()
+    return c
+
+
+TUSK = [
+    "................",
+    "...........kk...",
+    "..........kbbk..",
+    "..........kbBk..",
+    ".........kbbBk..",
+    ".........kbBk...",
+    "........kbbBk...",
+    ".......kbbBk....",
+    "......kbbBnk....",
+    ".....kbbBnk.....",
+    "...kkbbBnk......",
+    "..kbbbBnk.......",
+    "..knnnnk........",
+    "...kkkk.........",
+    "................",
+    "................",
+]
+
+
+FEATHER = [
+    "............kkk.",
+    ".........kkk[[k.",
+    ".......kk[[](]k.",
+    "......k[[[](]]k.",
+    ".....k[[[](]]k..",
+    "....k[[[](]]]k..",
+    "....k[[](]]]k...",
+    "...k[[](]]]k....",
+    "...k[](]]))k....",
+    "...k](]]))k.....",
+    "...k(]))kk......",
+    "..k(kkkk........",
+    ".k(k............",
+    "k(k.............",
+    "kk..............",
+    "................",
+]
+
+
 # --- Crock: viene de su hoja de sprites (tools/import_crock.py) -------------
 
 
@@ -643,6 +706,9 @@ def objetos():
         ("bat", scaled(from_rows(BAT, 16, 16))),
         ("fire", fire()),
         ("exit", exit_arrow()),
+        ("wind", wind()),
+        ("tusk", scaled(from_rows(TUSK, 16, 16))),
+        ("feather", scaled(from_rows(FEATHER, 16, 16))),
     ]
 
 

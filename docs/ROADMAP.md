@@ -86,6 +86,16 @@ En lugar del doble salto, el personaje **golpea con la porra contra algo para im
 - [ ] Ajuste fino de latencia en hardware real (144 Hz+, VRR) *(las herramientas están: overlay F1, modos de sincronía, límite de fps, retardo F4; falta medir en máquinas reales)*
 - [ ] Steam / Steam Deck (si se decide publicar)
 
+### Fase 5 — Más contenido
+- [x] Capítulo 2, «Las corrientes» *(5 salas: corrientes de aire y colmillo de mamut = doble carga; comprobadas con el solver, también que sin la mecánica nueva no se pasan)*
+- [x] Salas de los capítulos 1 y 2 jugadas con guiones y retraso de reacción; corregidas seis que pedían precisión de máquina *(ver docs/NIVELES.md)*
+- [ ] Probar con jugadores reales: diversión y sensación de la dificultad
+- [x] Capítulo 3, «El barranco» *(5 salas: la pluma para planear, sola y con rocas, fuego, corrientes y murciélago; las cuatro primeras, comprobado que sin ella no se pasan)*
+- [ ] Más power-ups temporales por sala (sílex…)
+- [x] Golpe contra paredes, suelo y techo (impulso normal, no recarga); más control en el aire (`air_mult = 1`)
+- [x] Animación del golpe: preparación, golpe con estela y recogida *(con los frames de la hoja actual; pendiente: sprites nuevos de Crock en pixel art)*
+- [x] Salas comprobadas con margen humano (decisión cada 50 ms, cada una aguantando 50 ms de retraso)
+
 ## 6. Dependencias entre tareas
 
 ```mermaid
@@ -122,4 +132,4 @@ gantt
 - ¿8 direcciones o analógico 360°?
 - ¿Objetivo de refresco/hardware concreto (144 Hz+, handheld, Steam Deck)?
 - ¿Se publica en Steam?
-- ¿Power-ups? Propuesta: pocos, temporales y propios de cada sala (porra de mamut, sílex que prende la porra, pluma para planear…); como única mejora permanente, la doble carga de golpe.
+- ¿Power-ups? Propuesta: pocos, temporales y propios de cada sala (porra de mamut, sílex que prende la porra, pluma para planear…); como única mejora permanente, la doble carga de golpe. *Hecho: la doble carga (colmillo) dura el capítulo 2; queda decidir si se arrastra a capítulos posteriores.*

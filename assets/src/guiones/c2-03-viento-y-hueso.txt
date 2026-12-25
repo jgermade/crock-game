@@ -1,0 +1,11 @@
+R x>13
+- y<22
+R x>16
+- suelo
+R x>18.8
+RJ x>20.5
+DX golpe
+L x<18.5
+DX golpe
+R cuelga
+RJ 3

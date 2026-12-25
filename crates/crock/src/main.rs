@@ -546,15 +546,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         // Efectos, sonido y vibración a partir de los eventos de la simulación.
+        let mut completed = false;
         for ev in world.events.drain(..) {
             match ev {
                 SimEvent::ChapterComplete => {
+                    completed = true;
                     let msg = format!(
                         "{} completado - muertes: {}",
                         chapters[chapter].name, world.deaths
                     );
                     banner = Some((msg, frame_start));
                     world.deaths = 0;
+                }
+                SimEvent::Pickup {
+                    kind: crock_sim::ZoneKind::Feather,
+                    ..
+                } if world.room == 0 => {
+                    banner = Some(("Manten salto en el aire para planear".into(), frame_start));
                 }
                 SimEvent::Strike { .. } if settings.rumble => input.rumble(0.35, 0.6, 70),
                 SimEvent::Death { .. } if settings.rumble => input.rumble(0.8, 0.4, 180),
@@ -566,6 +574,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             audio.on_event(&ev);
             fx.handle(&ev);
+        }
+        // Al siguiente capítulo. Las repeticiones son de un solo capítulo: ahí
+        // se vuelve a la primera sala, como hace la simulación.
+        if completed
+            && opts.replay.is_none()
+            && opts.record.is_none()
+            && let Some(next) = assets::next_chapter(&chapters, chapter)
+        {
+            match load(next, world.tuning.clone()) {
+                Ok(w) => {
+                    chapter = next;
+                    world = w;
+                    acc_ns = 0;
+                }
+                Err(e) => eprintln!("[crock] {e}"),
+            }
         }
         if !menu.is_open() {
             fx.update(frame_dt);

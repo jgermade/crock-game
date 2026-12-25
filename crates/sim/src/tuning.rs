@@ -58,6 +58,10 @@ pub struct Tuning {
     /// Multiplicadores de impulso por tipo de objeto.
     pub bone_mult: f32,
     pub moss_mult: f32,
+    /// Golpe contra paredes, suelo y techo: multiplicador de impulso y lado
+    /// de su caja (px; 0 = desactivado).
+    pub terrain_mult: f32,
+    pub terrain_size: f32,
     /// Hit-stop y temblor de pantalla en el impacto (s).
     pub hitstop: f32,
     pub shake_time: f32,
@@ -76,6 +80,15 @@ pub struct Tuning {
     pub ledge_rise: f32,
     /// Tiempo tras soltarse o saltar antes de poder volver a agarrarse (s).
     pub ledge_regrab: f32,
+
+    /// Corriente de aire: velocidad de subida máxima (px/s) y aceleración
+    /// hacia ella (px/s²).
+    pub wind_rise: f32,
+    pub wind_accel: f32,
+
+    /// Pluma: velocidad de caída planeando (px/s) y frenada hasta ella (px/s²).
+    pub glide_fall: f32,
+    pub glide_brake: f32,
 }
 
 impl Default for Tuning {
@@ -84,7 +97,7 @@ impl Default for Tuning {
             run_speed: 90.0,
             run_accel: 1000.0,
             run_reduce: 400.0,
-            air_mult: 0.65,
+            air_mult: 1.0,
             gravity: 900.0,
             max_fall: 160.0,
             fast_max_fall: 240.0,
@@ -107,6 +120,8 @@ impl Default for Tuning {
             fragile_respawn: 2.5,
             bone_mult: 1.35,
             moss_mult: 0.7,
+            terrain_mult: 1.0,
+            terrain_size: 8.0,
             hitstop: 0.05,
             shake_time: 0.12,
             beetle_speed: 20.0,
@@ -116,6 +131,10 @@ impl Default for Tuning {
             ledge_reach: 6.0,
             ledge_rise: 30.0,
             ledge_regrab: 0.25,
+            wind_rise: 100.0,
+            wind_accel: 1100.0,
+            glide_fall: 30.0,
+            glide_brake: 1500.0,
         }
     }
 }
@@ -149,6 +168,8 @@ impl Tuning {
             "fragile_respawn" => &mut self.fragile_respawn,
             "bone_mult" => &mut self.bone_mult,
             "moss_mult" => &mut self.moss_mult,
+            "terrain_mult" => &mut self.terrain_mult,
+            "terrain_size" => &mut self.terrain_size,
             "hitstop" => &mut self.hitstop,
             "shake_time" => &mut self.shake_time,
             "beetle_speed" => &mut self.beetle_speed,
@@ -158,6 +179,10 @@ impl Tuning {
             "ledge_reach" => &mut self.ledge_reach,
             "ledge_rise" => &mut self.ledge_rise,
             "ledge_regrab" => &mut self.ledge_regrab,
+            "wind_rise" => &mut self.wind_rise,
+            "wind_accel" => &mut self.wind_accel,
+            "glide_fall" => &mut self.glide_fall,
+            "glide_brake" => &mut self.glide_brake,
             _ => return None,
         })
     }

@@ -1,0 +1,30 @@
+R x>7.2          # salto a la primera corriente
+RJ x>10.6
+- 0.9
+R suelo
+RJ x>20.2         # por encima del escarabajo
+- suelo
+R x>20.9
+RJ x>28.2
+- y<29
+L suelo
+L x<20.6         # hueso, roca frágil y a la repisa de la izquierda
+LJ x<17.8
+J y>26.6
+JDX golpe
+LJ x<12.2
+JDX golpe
+L 0.6
+LJ 0.3
+- suelo
+R x>7.8          # las tres rocas
+RJ x>14
+RJ y>13.5
+JDX golpe
+RJ x>19.8
+RJ y>12.5
+JDX golpe
+RJ x>25.6
+RJ y>11.5
+JDX golpe
+RJ 3

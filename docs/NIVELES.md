@@ -12,6 +12,9 @@ una sala se pasa a la siguiente.
   guardadas en **CSV** (Mapa → Propiedades → Formato de capa de tiles).
 - Tilesets externos: `cueva.tsj` (terreno) y `objetos.tsj` (objetos).
 - Propiedad de mapa `name` (texto): nombre que se ve en el HUD.
+- Propiedad de mapa `strikes` (entero, opcional): golpes por recarga que la
+  sala da por supuestos. Las salas que vienen después del colmillo llevan
+  `strikes = 2`, para que se puedan jugar (y resolver) sueltas.
 
 ### Capas de tiles (tileset `cueva`)
 
@@ -40,6 +43,9 @@ clase escrita a mano.
 | `bat` | Murciélago: vaivén horizontal; golpearlo lo derriba. | `range` (tiles, 3), `dir` |
 | `fire` | Zona de fuego: quema la porra (sin golpes dentro). Redimensionable. | |
 | `exit` | Salida de la sala. Redimensionable. | |
+| `wind` | Corriente de aire ascendente. Redimensionable. | |
+| `tusk` | Colmillo de mamut: +1 golpe por recarga hasta el final del capítulo. | |
+| `feather` | Pluma: manteniendo salto al caer se planea. Dura hasta salir de la sala, morir o tocar fuego; entonces reaparece en su sitio. | |
 
 ## Comprobar que una sala se puede pasar
 
@@ -53,12 +59,49 @@ El solver es una búsqueda en haz sobre la simulación: encuentra *una* ruta
 `tuning.cfg`. Si dice «sin salida» o «no encontrada», la sala probablemente no
 se puede pasar; prueba con `--beam=2000 --secs=40` antes de rediseñarla.
 
+`tools/solve_all.sh` busca rutas **con margen humano**: una decisión cada
+50 ms (`--step=12`) y cada una tiene que aguantar llegar 50 ms tarde
+(`--late=12`). Si una sala sólo sale con precisión de máquina, avisa.
+`--jitter=ruta.rep` mide cuánto aguanta una ruta grabada si se mueven sus
+tiempos al azar (sin corregir sobre la marcha, así que es muy pesimista).
+
+Para ver qué hace una ruta (golpes, agarres, colmillo…) y comprobar que usa
+la mecánica prevista: `crock-solver sala.tmj --trace=ruta.rep` (con
+`SOLVER_DEBUG=1`, también la posición cada 0,1 s). Un buen control de una sala
+es quitarle la mecánica nueva y ver que el solver ya **no** encuentra ruta.
+
 Las rutas de `assets/replays/` se comprueban en los tests: tras editar una sala
 o cambiar constantes, regenéralas con:
 
 ```bash
-tools/solve_all.sh
+tools/solve_all.sh                          # todas
+tools/solve_all.sh c2-01-el-colmillo.tmj    # sólo esa
 ```
+
+### Jugarla con un guion
+
+Que el solver encuentre una ruta no significa que una persona pueda pasarla:
+encuentra huecos de milisegundos y rebotes que nadie haría. Para comprobarlo,
+cada sala tiene un guion en `assets/src/guiones/` con las decisiones de un
+jugador por el camino previsto (sintaxis en `tools/solver/src/play.rs`):
+
+```bash
+cargo run --release -p crock-solver -- assets/levels/mi-sala.tmj \
+  --tuning=assets/tuning.cfg --play=mi-guion.txt --out=partida.rep
+```
+
+Muestra la partida paso a paso y la repite 1000 veces con hasta 60 ms de
+retraso al azar en cada decisión (`--react`, `--runs`). Un test exige al menos
+un 80 % de partidas ganadas. Reglas prácticas que han salido de jugar así:
+
+- Entre rocas a la misma altura, **6 tiles** es cómodo; con 7 se pierde altura
+  en cada rebote y la cadena acaba fallando.
+- Sobre una roca, deja libre la altura del impulso (**4,6 tiles** la roca,
+  **7,7** el hueso) contando desde lo más alto que se puede golpear.
+- Planeando con la pluma se avanzan **3 tiles por cada uno que se baja**; deja
+  al menos 2 filas de sobra en el aterrizaje.
+- Una corriente tiene que servir también si el jugador sube hasta arriba antes
+  de moverse.
 
 ## Bocetos ASCII (la fuente de las salas incluidas)
 
@@ -71,8 +114,10 @@ de grosor (para las rocas grandes); el espacio de juego no cambia.
 ## Prototipar en ASCII
 
 `tools/ascii2tmj.py` convierte una sala en texto (mismos caracteres que los
-tests: `#`, `^ v < >`, `P`, `o x b m e w`, `f`, `E`) a `.tmj` con autotiling y
-decoración (matas, estalactitas y una capa `deco_rocas` con rocas grandes
+tests: `#`, `^ v < >`, `P`, `o x b m e w`, `f`, `E`, `u` corriente, `p` pluma, `t`
+colmillo) a `.tmj` con autotiling y
+una línea `;! strikes=2` para las propiedades de la sala; las celdas `u`
+contiguas se juntan en rectángulos `wind`) y decoración (matas, estalactitas y una capa `deco_rocas` con rocas grandes
 sobre las caras de las paredes). Útil para bocetar rápido; después el `.tmj`
 es la fuente. En Tiled, las rocas son piezas de varios tiles del tileset
 `cueva` (2×2, 1×3, 1×2 y 1×1): se pintan en una capa cuyo nombre empiece por

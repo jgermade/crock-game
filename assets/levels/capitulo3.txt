@@ -1,0 +1,6 @@
+# Capítulo 3: El barranco. Una sala por línea, en orden (ficheros .tmj de esta carpeta).
+c3-01-la-pluma.tmj
+c3-02-rebote-y-vuelo.tmj
+c3-03-el-pozo.tmj
+c3-04-plumas-y-brasas.tmj
+c3-05-el-barranco.tmj

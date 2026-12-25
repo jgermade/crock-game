@@ -1,0 +1,6 @@
+R x>13.7
+RJ x>29.6
+RJ y>13
+JDX golpe
+RJ suelo
+R 3

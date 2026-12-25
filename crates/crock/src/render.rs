@@ -254,6 +254,25 @@ fn draw_zones(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx) 
     let t = TILE as f32;
     let pulse = ((world.tick as f32 / 40.0).sin() * 0.5 + 0.5) * 0.5 + 0.5;
     for z in &world.map.zones {
+        match z.kind {
+            ZoneKind::Wind => {
+                draw_wind(canvas, world, view, z);
+                continue;
+            }
+            ZoneKind::Tusk => {
+                if world.tusk_available() {
+                    draw_pickup(canvas, world, view, gfx, z, TUSK_SPRITE);
+                }
+                continue;
+            }
+            ZoneKind::Feather => {
+                if world.feather_available() {
+                    draw_pickup(canvas, world, view, gfx, z, FEATHER_SPRITE);
+                }
+                continue;
+            }
+            ZoneKind::Fire | ZoneKind::Exit => {}
+        }
         let cells_x = (z.w + TILE - 1) / TILE;
         let cells_y = (z.h + TILE - 1) / TILE;
         for cy in 0..cells_y {
@@ -265,7 +284,7 @@ fn draw_zones(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx) 
                         let flip = ((world.tick / 18) as i32 + cx) % 2 == 0;
                         s.draw(canvas, 7, view.rect(x, y, t, t), flip);
                     }
-                    (ZoneKind::Exit, Some(s)) => {
+                    (_, Some(s)) => {
                         let left = z.x < world.map.width_px() / 2;
                         s.set_alpha((pulse * 255.0) as u8);
                         s.draw(canvas, 8, view.rect(x, y, t, t), left);
@@ -274,7 +293,7 @@ fn draw_zones(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx) 
                     (kind, None) => {
                         canvas.set_draw_color(match kind {
                             ZoneKind::Fire => Color::RGB(220, 90, 40),
-                            ZoneKind::Exit => Color::RGB(240, 220, 140),
+                            _ => Color::RGB(240, 220, 140),
                         });
                         let _ = canvas.draw_rect(view.rect(x, y, t, t));
                     }
@@ -284,6 +303,91 @@ fn draw_zones(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx) 
     }
 }
 
+/// Corriente de aire: un velo tenue y rayas que suben, deterministas a
+/// partir del tick.
+fn draw_wind(canvas: &mut WindowCanvas, world: &World, view: &View, z: &crock_sim::Zone) {
+    let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
+    let (x0, y0, w, h) = (z.x as f32, z.y as f32, z.w as f32, z.h as f32);
+    canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
+    canvas.set_draw_color(Color::RGBA(150, 205, 240, 38));
+    let _ = canvas.fill_rect(view.rect(x0, y0, w, h));
+    let px = 1.0 / ART;
+    // Bordes marcados: se tiene que ver de un vistazo dónde empieza y acaba.
+    canvas.set_draw_color(Color::RGBA(185, 225, 250, 70));
+    for x in [x0, x0 + w - px] {
+        let _ = canvas.fill_rect(view.rect(x, y0, px, h));
+    }
+    // La boca de arriba se deshace en franjas: ahí deja de empujar.
+    for i in 0..4 {
+        canvas.set_draw_color(Color::RGBA(185, 225, 250, 34 - 8 * i));
+        let _ = canvas.fill_rect(view.rect(x0, y0 - (i + 1) as f32, w, 1.0));
+    }
+    // Una raya por cada 2 px de ancho (en unidades), con velocidad y fase propias.
+    let n = (w / 2.0).ceil() as u32;
+    for i in 0..n {
+        let hsh = |k: u32| {
+            let v = (i.wrapping_mul(2_654_435_761)
+                ^ (k ^ z.x as u32 ^ (z.y as u32) << 16).wrapping_mul(40_503))
+            .wrapping_mul(2_246_822_519);
+            (v >> 8) as f32 / (1u32 << 24) as f32
+        };
+        let len = 4.0 + hsh(1) * 7.0;
+        let speed = 50.0 + hsh(2) * 50.0;
+        let span = h + len;
+        let y = y0 + h - (secs * speed + hsh(3) * span).rem_euclid(span);
+        let x = x0 + i as f32 * 2.0 + hsh(4) * 2.0 + (secs * 3.0 + hsh(5) * 6.3).sin() * 0.7;
+        // Recortada a la zona.
+        let (top, bottom) = (y.max(y0), (y + len).min(y0 + h));
+        if bottom <= top {
+            continue;
+        }
+        let a = 110.0 + hsh(6) * 100.0;
+        canvas.set_draw_color(Color::RGBA(215, 230, 245, a as u8));
+        let _ = canvas.fill_rect(view.rect(x, top, px, bottom - top));
+    }
+    canvas.set_blend_mode(sdl3::render::BlendMode::None);
+}
+
+/// Objeto que se coge (colmillo, pluma): flota y brilla hasta entonces.
+fn draw_pickup(
+    canvas: &mut WindowCanvas,
+    world: &World,
+    view: &View,
+    gfx: &Gfx,
+    z: &crock_sim::Zone,
+    sprite: u32,
+) {
+    let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
+    let (cx, cy) = (
+        z.x as f32 + z.w as f32 / 2.0,
+        z.y as f32 + z.h as f32 / 2.0 + (secs * 2.5).sin() * 1.0,
+    );
+    canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
+    let glow = (secs * 4.0).sin() * 0.5 + 0.5;
+    // Halo redondeado: rectángulos en cruz que se solapan.
+    canvas.set_draw_color(Color::RGBA(250, 235, 190, (14.0 + 22.0 * glow) as u8));
+    for (hw, hh) in [(5.0, 2.5), (4.0, 4.0), (2.5, 5.0)] {
+        let _ = canvas.fill_rect(view.rect(cx - hw, cy - hh, hw * 2.0, hh * 2.0));
+    }
+    canvas.set_blend_mode(sdl3::render::BlendMode::None);
+    match &gfx.objetos {
+        Some(s) => s.draw(
+            canvas,
+            sprite,
+            view.rect(cx - 4.0, cy - 4.0, 8.0, 8.0),
+            false,
+        ),
+        _ => {
+            canvas.set_draw_color(Color::RGB(245, 236, 210));
+            let _ = canvas.fill_rect(view.rect(cx - 2.0, cy - 3.0, 4.0, 6.0));
+        }
+    }
+}
+
+/// Índices en `objetos.png` (ver `tools/gen_art.py`).
+const TUSK_SPRITE: u32 = 10;
+const FEATHER_SPRITE: u32 = 11;
+
 fn sprite_index(kind: StrikeKind) -> u32 {
     match kind {
         StrikeKind::Rock => 1,
@@ -292,6 +396,7 @@ fn sprite_index(kind: StrikeKind) -> u32 {
         StrikeKind::Moss => 4,
         StrikeKind::Beetle => 5,
         StrikeKind::Bat => 6,
+        StrikeKind::Terrain => 1,
     }
 }
 
@@ -348,6 +453,91 @@ fn draw_objects(canvas: &mut WindowCanvas, world: &World, view: &View, gfx: &Gfx
     }
 }
 
+/// Avance de la animación del golpe, de 0 a 1.
+fn swing_progress(p: &Player) -> f32 {
+    let total = crock_sim::secs_to_ticks(crock_sim::SWING_SECS).max(1) as f32;
+    1.0 - p.swing as f32 / total
+}
+
+/// Estela de la porra: un arco que barre hasta la dirección del golpe.
+fn draw_swoosh(canvas: &mut WindowCanvas, p: &Player, c: (f32, f32), view: &View) {
+    let k = swing_progress(p);
+    if !(0.05..0.65).contains(&k) {
+        return;
+    }
+    let (dx, dy) = unit(p.strike_dir);
+    let end = dy.atan2(dx);
+    // Lateral: de detrás-arriba hacia delante; vertical: por delante.
+    let side = match p.strike_dir {
+        (x, _) if x != 0 => x as f32,
+        (_, y) if y > 0 => p.facing as f32,
+        _ => -p.facing as f32,
+    };
+    let sweep = 2.0;
+    let start = end - side * sweep;
+    // Cabeza del arco: llega al objetivo a mitad del golpe; la cola se apaga.
+    let head = ((k - 0.05) / 0.25).min(1.0);
+    let fade = 1.0 - ((k - 0.3) / 0.35).clamp(0.0, 1.0);
+    let px = 1.0 / crate::gfx::ART;
+    canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
+    let steps = 22;
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        if t > head {
+            break;
+        }
+        let a = start + (end - start) * t;
+        // Más ancha y opaca cerca de la cabeza.
+        let near = 1.0 - (head - t).min(1.0);
+        let alpha = (40.0 + 200.0 * near * near) * fade;
+        for (r, shade) in [(11.0, 1.0), (9.5, 0.7), (8.0, 0.4)] {
+            if shade < 0.6 && near < 0.5 {
+                continue;
+            }
+            let (x, y) = (c.0 + a.cos() * r, c.1 + a.sin() * r);
+            canvas.set_draw_color(Color::RGBA(255, 246, 220, (alpha * shade) as u8));
+            let _ = canvas.fill_rect(view.rect(x - px, y - px, 2.0 * px, 2.0 * px));
+        }
+    }
+    canvas.set_blend_mode(sdl3::render::BlendMode::None);
+}
+
+/// La pluma que lleva Crock: detrás de la cabeza o, planeando, en alto con un
+/// balanceo y unas estelas que dejan ver que la caída va frenada.
+fn draw_feather(
+    canvas: &mut WindowCanvas,
+    world: &World,
+    head: (f32, f32),
+    view: &View,
+    gfx: &Gfx,
+) {
+    let p = &world.player;
+    let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
+    let side = p.facing as f32;
+    let (x, y, size) = if p.gliding {
+        let sway = (secs * 6.0).sin();
+        canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
+        for (i, dx) in [-5.0f32, 0.0, 5.0].into_iter().enumerate() {
+            let k = (secs * 3.0 + i as f32 / 3.0).fract();
+            canvas.set_draw_color(Color::RGBA(190, 245, 230, (150.0 * (1.0 - k)) as u8));
+            let (sx, sy) = (head.0 + dx, head.1 - 4.0 - 7.0 * k);
+            let _ = canvas.fill_rect(view.rect(sx, sy, 1.0 / ART, 3.0));
+        }
+        canvas.set_blend_mode(sdl3::render::BlendMode::None);
+        (head.0 + sway, head.1 - 6.0, 10.0)
+    } else {
+        (head.0 - side * 3.5, head.1 - 1.5, 7.0)
+    };
+    let rect = view.rect(x - size / 2.0, y - size / 2.0, size, size);
+    match &gfx.objetos {
+        Some(s) => s.draw(canvas, FEATHER_SPRITE, rect, p.facing > 0 && !p.gliding),
+        None => {
+            canvas.set_draw_color(Color::RGB(70, 190, 170));
+            let _ = canvas.fill_rect(view.rect(x - 1.0, y - 3.0, 2.0, 6.0));
+        }
+    }
+}
+
 fn draw_player(
     canvas: &mut WindowCanvas,
     world: &World,
@@ -370,14 +560,23 @@ fn draw_player(
             flip = p.hanging < 0;
             cf::HANG
         } else if p.swing > 0 {
-            match p.strike_dir {
-                (_, y) if y < 0 => cf::STRIKE_UP,
-                (_, y) if y > 0 => cf::STRIKE_DOWN,
-                (x, _) => {
-                    // Golpe lateral: sale despedido al otro lado, mirando hacia
-                    // donde vuela, con la porra atrás (hacia lo golpeado).
-                    flip = x > 0;
-                    cf::STRIKE_SIDE
+            // Preparación muy corta (sólo visual: el golpe ya está activo),
+            // golpe y recogida de la porra.
+            let k = swing_progress(p);
+            let (sx, sy) = p.strike_dir;
+            if k >= 0.7 {
+                cf::STRIKE_END
+            } else {
+                let hit = (k >= 0.15) as u32;
+                match (sx, sy) {
+                    (_, y) if y < 0 && sx == 0 => cf::STRIKE_UP + hit,
+                    (_, y) if y > 0 && sx == 0 => cf::STRIKE_DOWN + hit,
+                    (x, _) => {
+                        // Lateral y diagonales: mirando al objetivo, porra
+                        // atrás y luego hacia delante.
+                        flip = x < 0;
+                        cf::STRIKE_SIDE + hit
+                    }
                 }
             }
         } else if !p.on_ground {
@@ -428,6 +627,30 @@ fn draw_player(
             let d = 1.0 + i as f32 * 1.6;
             let _ =
                 canvas.fill_rect(view.rect(cx + dir.0 * d - 1.0, cy + dir.1 * d - 1.0, 2.0, 2.0));
+        }
+    }
+
+    if p.feather {
+        draw_feather(canvas, world, (cx, y), view, gfx);
+    }
+
+    if p.swing > 0 {
+        draw_swoosh(canvas, p, (cx, cy), view);
+    }
+
+    if p.max_strikes > 1 && p.hanging == 0 {
+        // Con doble carga: un punto por golpe, encima de la cabeza.
+        let n = p.max_strikes as f32;
+        let gap = 2.0;
+        let x0 = cx - (n * gap - 1.0) / 2.0;
+        for i in 0..p.max_strikes {
+            let lit = i < p.strikes;
+            canvas.set_draw_color(if lit {
+                Color::RGB(250, 236, 196)
+            } else {
+                Color::RGB(80, 74, 96)
+            });
+            let _ = canvas.fill_rect(view.rect(x0 + i as f32 * gap, y - 4.0, 1.0, 1.0));
         }
     }
 

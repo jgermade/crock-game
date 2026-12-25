@@ -29,6 +29,14 @@ pub fn assets_dir() -> PathBuf {
 pub struct Chapter {
     pub name: String,
     pub rooms: Vec<PathBuf>,
+    /// Sala de pruebas: no forma parte de la partida.
+    pub sandbox: bool,
+}
+
+/// Capítulo que sigue a `i` en la partida, si lo hay.
+pub fn next_chapter(chapters: &[Chapter], i: usize) -> Option<usize> {
+    let next = chapters.get(i + 1)?;
+    (!chapters[i].sandbox && !next.sandbox).then_some(i + 1)
 }
 
 /// Capítulos disponibles: los que listan `levels/capitulo*.txt` y, al
@@ -60,12 +68,17 @@ pub fn chapters(dir: &Path) -> Vec<Chapter> {
             .collect();
         let stem = list.file_stem().unwrap().to_string_lossy();
         let name = stem.replacen("capitulo", "Capítulo ", 1);
-        out.push(Chapter { name, rooms });
+        out.push(Chapter {
+            name,
+            rooms,
+            sandbox: false,
+        });
     }
     for sandbox in ["golpe", "movimiento", "cornisas"] {
         out.push(Chapter {
             name: format!("Pruebas: {sandbox}"),
             rooms: vec![levels.join(format!("{sandbox}.tmj"))],
+            sandbox: true,
         });
     }
     out
@@ -119,5 +132,20 @@ impl TuningWatcher {
         self.mtime = mtime;
         let src = std::fs::read_to_string(&self.path).ok()?;
         Some(Tuning::parse(&src))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chapters_follow_each_other_but_not_into_sandboxes() {
+        let ch = chapters(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets"));
+        let last = ch.iter().rposition(|c| !c.sandbox).unwrap();
+        assert!(last >= 1);
+        for i in 0..ch.len() {
+            assert_eq!(next_chapter(&ch, i), (i < last).then_some(i + 1), "{i}");
+        }
     }
 }

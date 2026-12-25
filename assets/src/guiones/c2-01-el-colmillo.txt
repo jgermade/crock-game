@@ -1,0 +1,14 @@
+R x>7.4
+RJ x>10
+J cima
+JDX golpe
+RJ x>15
+- suelo          # colmillo
+R x>17.4
+RJ x>23.4
+J y>14.2
+JDX golpe
+RJ x>30.8
+J y>12
+JDX golpe
+R 3

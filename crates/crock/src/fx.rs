@@ -32,6 +32,7 @@ pub fn kind_color(kind: StrikeKind) -> (u8, u8, u8) {
         StrikeKind::Moss => (110, 168, 84),
         StrikeKind::Beetle => (84, 128, 196),
         StrikeKind::Bat => (132, 96, 156),
+        StrikeKind::Terrain => (120, 110, 104),
     }
 }
 
@@ -167,6 +168,25 @@ impl Fx {
                         },
                     );
                 }
+            }
+            SimEvent::Pickup { at, kind } => {
+                // Destello del color de lo cogido: pluma o marfil.
+                let color = match kind {
+                    crock_sim::ZoneKind::Feather => (110, 220, 195),
+                    _ => (250, 238, 200),
+                };
+                self.burst(
+                    at,
+                    (0.0, -1.0),
+                    20,
+                    BurstSpec {
+                        speed: 70.0,
+                        spread: 6.3,
+                        life: 0.6,
+                        gravity: 40.0,
+                        color,
+                    },
+                );
             }
             SimEvent::Respawn | SimEvent::RoomEnter { .. } => self.clear(),
             SimEvent::Whiff

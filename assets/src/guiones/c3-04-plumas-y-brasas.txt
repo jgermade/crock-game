@@ -1,0 +1,8 @@
+R x>13.7
+RJ x>19
+R y>12.6         # soltar: por debajo del fuego
+RJ x>29.4
+J y>14.8
+JDX golpe        # rebotar: por encima
+RJ suelo
+R 3

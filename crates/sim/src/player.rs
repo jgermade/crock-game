@@ -50,6 +50,14 @@ pub struct Player {
     pub strike_aim: (i8, i8),
     /// Dentro de fuego: la porra arde y no hay golpes.
     pub burning: bool,
+    /// Dentro de una corriente de aire (lo fija el mundo antes de cada tick).
+    pub in_wind: bool,
+    /// Lleva la pluma: manteniendo salto al caer, planea.
+    pub feather: bool,
+    /// Planeando en este tick (también para dibujar).
+    pub gliding: bool,
+    /// Golpes por recarga (lo fija el mundo: constantes, sala y colmillo).
+    pub max_strikes: u8,
     /// Colgado de una cornisa: lado de la pared (-1 o 1), 0 si no.
     pub hanging: i8,
     /// Ticks hasta poder volver a agarrarse (tras soltarse o saltar).
@@ -86,6 +94,10 @@ impl Player {
             strike_buffer: 0,
             strike_aim: (0, 0),
             burning: false,
+            in_wind: false,
+            feather: false,
+            gliding: false,
+            max_strikes: 1,
             hanging: 0,
             regrab: 0,
             force_rise: 0,
@@ -120,13 +132,15 @@ impl Player {
 
     /// Fuego: mientras se está dentro no hay golpes (ni recarga).
     pub(crate) fn set_burning(&mut self, burning: bool, events: &mut Vec<SimEvent>) {
-        if burning && (self.strikes > 0 || self.strike_window > 0) {
+        if burning && (self.strikes > 0 || self.strike_window > 0 || self.feather) {
             events.push(SimEvent::Burn { at: self.center() });
         }
         if burning {
             self.strikes = 0;
             self.strike_window = 0;
             self.strike_buffer = 0;
+            self.feather = false;
+            self.gliding = false;
         }
         self.burning = burning;
     }
@@ -156,6 +170,7 @@ impl Player {
         events: &mut Vec<SimEvent>,
     ) -> Option<Hit> {
         self.prev = self.exact_pos();
+        self.gliding = false;
 
         // --- Suelo, coyote time y buffer de salto -------------------------
         let was_on_ground = self.on_ground;
@@ -175,7 +190,7 @@ impl Player {
             self.jump_buffer = self.jump_buffer.saturating_sub(1);
         }
         if self.on_ground && self.float == 0 && self.strike_window == 0 && !self.burning {
-            self.strikes = t.max_strikes as u8;
+            self.strikes = self.max_strikes;
         }
 
         // --- Golpe con la porra -------------------------------------------
@@ -183,6 +198,7 @@ impl Player {
             t,
             input.strike_pressed,
             (input.aim_x, input.aim_y),
+            map,
             objects,
             events,
         );
@@ -242,14 +258,26 @@ impl Player {
         } else {
             t.max_fall
         };
-        if !self.on_ground {
+        if self.in_wind && input.y <= 0 {
+            // Corriente: empuja hacia arriba hasta `wind_rise`.
+            self.vel.1 = approach(self.vel.1, -t.wind_rise, t.wind_accel * DT);
+            self.on_ground = false;
+        } else if !self.on_ground {
             let near_apex = self.vel.1.abs() < t.half_grav_threshold;
+            // Pluma: manteniendo salto (y sin pulsar abajo) la caída se frena
+            // hasta `glide_fall`; al soltar se vuelve a caer normal.
+            self.gliding = self.feather && input.jump_held && input.y <= 0 && self.vel.1 > 0.0;
             let g = if near_apex && input.jump_held {
                 t.gravity * 0.5
             } else {
                 t.gravity
             };
-            self.vel.1 = approach(self.vel.1, max_fall, g * DT);
+            if self.gliding && self.vel.1 > t.glide_fall {
+                self.vel.1 = approach(self.vel.1, t.glide_fall, t.glide_brake * DT);
+            } else {
+                let limit = if self.gliding { t.glide_fall } else { max_fall };
+                self.vel.1 = approach(self.vel.1, limit, g * DT);
+            }
         }
 
         // --- Salto variable -----------------------------------------------
@@ -326,7 +354,7 @@ impl Player {
             self.facing = d;
             // Agarrarse recarga el golpe (salvo con la porra ardiendo).
             if !self.burning {
-                self.strikes = t.max_strikes as u8;
+                self.strikes = self.max_strikes;
             }
             events.push(SimEvent::Grab { at: self.center() });
             return;

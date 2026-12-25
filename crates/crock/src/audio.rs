@@ -32,6 +32,7 @@ pub enum Sfx {
     Death,
     Room,
     Complete,
+    Pickup,
     MenuMove,
     MenuSelect,
 }
@@ -96,9 +97,27 @@ impl AudioCallback<f32> for Mixer {
     }
 }
 
+/// Flujo de audio que se cierra sin carreras. `AudioStreamWithCallback` libera
+/// el callback antes de destruir el flujo, y el hilo de audio puede estar
+/// usándolo todavía (el juego se quedaba colgado al salir). Quitar antes el
+/// callback espera a que acabe el que esté en curso y evita que haya más.
+struct Stream<CB>(AudioStreamWithCallback<CB>);
+
+impl<CB> Drop for Stream<CB> {
+    fn drop(&mut self) {
+        unsafe {
+            sdl3::sys::audio::SDL_SetAudioStreamGetCallback(
+                self.0.raw(),
+                None,
+                std::ptr::null_mut(),
+            );
+        }
+    }
+}
+
 pub struct Audio {
     tx: Sender<Cmd>,
-    _stream: Option<AudioStreamWithCallback<Mixer>>,
+    _stream: Option<Stream<Mixer>>,
 }
 
 impl Audio {
@@ -123,7 +142,7 @@ impl Audio {
             match audio.open_playback_stream(&spec, mixer) {
                 Ok(s) => {
                     let _ = s.resume();
-                    Some(s)
+                    Some(Stream(s))
                 }
                 Err(e) => {
                     eprintln!("[crock] sin audio: {e}");
@@ -154,7 +173,7 @@ impl Audio {
             }
             SimEvent::Strike { kind, .. } => self.play(
                 match kind {
-                    StrikeKind::Rock | StrikeKind::Fragile => Sfx::HitRock,
+                    StrikeKind::Rock | StrikeKind::Fragile | StrikeKind::Terrain => Sfx::HitRock,
                     StrikeKind::Bone => Sfx::HitBone,
                     StrikeKind::Moss => Sfx::HitMoss,
                     StrikeKind::Beetle | StrikeKind::Bat => Sfx::HitBug,
@@ -169,6 +188,7 @@ impl Audio {
             SimEvent::Death { .. } => self.play(Sfx::Death, 0.8),
             SimEvent::RoomEnter { .. } => self.play(Sfx::Room, 0.6),
             SimEvent::ChapterComplete => self.play(Sfx::Complete, 0.7),
+            SimEvent::Pickup { .. } => self.play(Sfx::Pickup, 0.7),
             _ => {}
         }
     }
@@ -293,6 +313,14 @@ fn bank() -> Vec<Arc<[f32]>> {
         (&sweep(0.15, 784.0, 784.0, 0.3, 2.0), 0.4, len(0.24)),
         (&sweep(0.4, 1046.0, 1046.0, 0.3, 1.5), 0.4, len(0.36)),
     ]);
+    // Colmillo: arpegio ascendente rápido con un golpe grave debajo.
+    b[Sfx::Pickup as usize] = mix(&[
+        (&thud, 0.5, 0),
+        (&sweep(0.08, 392.0, 392.0, 0.4, 2.0), 0.35, 0),
+        (&sweep(0.08, 523.0, 523.0, 0.4, 2.0), 0.35, len(0.06)),
+        (&sweep(0.08, 659.0, 659.0, 0.4, 2.0), 0.35, len(0.12)),
+        (&sweep(0.3, 784.0, 800.0, 0.3, 1.5), 0.4, len(0.18)),
+    ]);
     b[Sfx::MenuMove as usize] = sweep(0.03, 660.0, 660.0, 0.5, 2.0);
     b[Sfx::MenuSelect as usize] = sweep(0.08, 660.0, 990.0, 0.5, 1.5);
     b.into_iter().map(Arc::from).collect()
@@ -313,6 +341,61 @@ mod tests {
                 s.iter().all(|v| v.is_finite() && v.abs() < 3.0),
                 "sonido {i} fuera de rango"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests_close {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+    use std::time::Duration;
+
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    static CALLS: AtomicU32 = AtomicU32::new(0);
+    static FREED_IN_USE: AtomicBool = AtomicBool::new(false);
+
+    /// Callback lento que detecta si lo liberan mientras se ejecuta.
+    struct Slow;
+
+    impl AudioCallback<f32> for Slow {
+        fn callback(&mut self, stream: &mut AudioStream, requested: i32) {
+            BUSY.store(true, SeqCst);
+            CALLS.fetch_add(1, SeqCst);
+            std::thread::sleep(Duration::from_millis(20));
+            let _ = stream.put_data_f32(&vec![0.0; requested.max(0) as usize]);
+            BUSY.store(false, SeqCst);
+        }
+    }
+
+    impl Drop for Slow {
+        fn drop(&mut self) {
+            if BUSY.load(SeqCst) {
+                FREED_IN_USE.store(true, SeqCst);
+            }
+        }
+    }
+
+    #[test]
+    fn closing_waits_for_the_audio_thread() {
+        sdl3::hint::set("SDL_AUDIO_DRIVER", "dummy");
+        let sdl = sdl3::init().unwrap();
+        let audio = sdl.audio().unwrap();
+        let spec = AudioSpec {
+            freq: Some(RATE as i32),
+            channels: Some(1),
+            format: Some(AudioFormat::f32_sys()),
+        };
+        for _ in 0..5 {
+            let before = CALLS.load(SeqCst);
+            let stream = Stream(audio.open_playback_stream(&spec, Slow).unwrap());
+            stream.0.resume().unwrap();
+            // Cerrar justo con un callback a medias.
+            while CALLS.load(SeqCst) == before || !BUSY.load(SeqCst) {
+                std::thread::yield_now();
+            }
+            drop(stream);
+            assert!(!FREED_IN_USE.load(SeqCst), "liberado en pleno uso");
         }
     }
 }

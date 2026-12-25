@@ -3,7 +3,7 @@
 Platformer 2D de precisión: Crock, un cavernícola melenudo con una porra que,
 en lugar de doble salto, **golpea objetos para impulsarse**. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
 
-Estado: Fases 0–3 hechas (capítulo 1 jugable). **Fase 4**: audio de baja latencia, menús (título, pausa, opciones) y opciones de pantalla y mando guardadas; falta el ajuste en hardware real y decidir lo de Steam.
+Estado: Fases 0–4 hechas salvo el ajuste en hardware real y lo de Steam. **Capítulo 2** jugable: corrientes de aire y el colmillo de mamut (doble carga de golpe). **Capítulo 3** jugable: la pluma para planear.
 
 ![Pixel art de cROCK](docs/arte.png)
 
@@ -15,6 +15,7 @@ Estado: Fases 0–3 hechas (capítulo 1 jugable). **Fase 4**: audio de baja late
 | `crates/crock` | Capa de plataforma SDL3: ventana, bucle, entrada (teclado + mando), render interpolado con cámara, HUD, métricas. |
 | `tools/solver` | Solver de salas: busca una ruta hasta la salida y la guarda como repetición. |
 | `tools/gen_art.py`, `tools/import_crock.py`, `tools/svg_pixels.py`, `tools/ascii2tmj.py` | Pixel art del terreno, importador de la hoja de Crock, rasterizador de SVG de píxeles y conversor de bocetos ASCII a Tiled. |
+| `tools/import_tiras.py` | Limpia las tiras de animación nuevas de Crock (`assets/src/crock/`). Ver [docs/MESHY.md](docs/MESHY.md). |
 | `assets/tuning.cfg` | Constantes de movimiento; **se recargan en caliente** al guardar. |
 | `assets/levels/` | Salas de Tiled (`.tmj`), tilesets (`.tsj`) y capítulos (`capituloN.txt`). Ver [docs/NIVELES.md](docs/NIVELES.md). |
 | `assets/gfx/` | Pixel art (24 px por tile, 3 px por unidad de física): terreno, objetos, fondo de cueva en tres capas con parallax. Crock viene de su hoja de sprites en `assets/src/`. |
@@ -83,8 +84,8 @@ cargo test --workspace
 
 ## El golpe (Fase 2)
 
-Golpear un objeto lanza al troglodita en la dirección **opuesta** a la del
-golpe, a velocidad fija, durante un instante sin gravedad; luego la física
+Golpear un objeto **o el terreno** (pared, suelo o techo pegados) lanza al
+troglodita en la dirección **opuesta** a la del golpe, a velocidad fija, durante un instante sin gravedad; luego la física
 normal. La dirección (8) se fija en el instante de pulsar; sin dirección, golpea
 hacia donde mira. Si al pulsar no hay nada a tiro, el golpe sigue activo
 `strike_window` segundos y conecta si algo entra en la caja; si no, falla y hay
@@ -97,8 +98,10 @@ queda en buffer, así que se puede encadenar sin esperar al frame exacto.
 | Roca frágil (se rompe y reaparece) | `x` | normal | sí |
 | Hueso colgante | `b` | fuerte (×1,35) | **no** |
 | Musgo | `m` | flojo (×0,7) | sí |
+| Pared, suelo o techo | | normal | **no** |
 
-Hay 1 golpe por recarga; tocar suelo también recarga. Con el overlay (F1) se ve
+Hay 1 golpe por recarga; tocar suelo también recarga. Golpear el suelo es un
+supersalto; golpear una pared, un salto de pared (gasta el golpe). Con el overlay (F1) se ve
 la caja de golpe mientras está activa. Para probar el **empuje adicional del
 stick** (pregunta abierta del roadmap) basta con poner `strike_steer` a un valor
 positivo en `tuning.cfg` y guardar.
@@ -116,6 +119,33 @@ positivo en `tuning.cfg` y guardar.
 Morir (pinchos, enemigos, caer al vacío) reinicia la sala al instante; el HUD
 cuenta las muertes del capítulo. Los pinchos sólo matan si te mueves contra
 ellos. Cómo hacer salas nuevas: [docs/NIVELES.md](docs/NIVELES.md).
+
+## Capítulo 2: Las corrientes
+
+| Sala | Introduce |
+|---|---|
+| 1. El colmillo | El **colmillo de mamut**: doble carga de golpe para el resto del capítulo (sobrevive a las muertes). Dos huesos seguidos sobre el foso. |
+| 2. Corrientes | **Corrientes de aire**: empujan hacia arriba; manteniendo abajo se cae igual. Saltar de corriente en corriente sobre pinchos. |
+| 3. Viento y hueso | Una corriente que acaba en fuego: salir, recargar en la repisa y subir con huesos. |
+| 4. El nido | Murciélagos sobre las corrientes. |
+| 5. La gran corriente | Todo junto, en vertical: escarabajo, murciélago, hueso, roca frágil y rocas. |
+
+Con doble carga, unos puntos sobre la cabeza de Crock indican los golpes que
+le quedan.
+
+## Capítulo 3: El barranco
+
+La **pluma** permite planear: en el aire, manteniendo salto, Crock cae despacio
+y avanza 3 tiles por cada uno que baja; al soltar, cae normal. Dura lo que dura
+la sala, y el fuego la quema (reaparece donde estaba).
+
+| Sala | Introduce |
+|---|---|
+| 1. La pluma | Planear sobre un foso ancho. |
+| 2. Rebote y vuelo | Planear hasta una roca, golpearla y seguir planeando. |
+| 3. El pozo | Bajar planeando de lado a lado sobre pinchos. |
+| 4. Plumas y brasas | Soltar para pasar por debajo del fuego y rebotar para pasar por encima. |
+| 5. El barranco | Todo junto: corrientes, murciélago, fuego y roca. |
 
 ## Menús, opciones y audio (Fase 4)
 

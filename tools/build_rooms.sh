@@ -13,6 +13,16 @@ declare -A NAMES=(
   [c1-03-el-foso]="El foso"
   [c1-04-bichos]="Bichos"
   [c1-05-la-chimenea]="La chimenea"
+  [c2-01-el-colmillo]="El colmillo"
+  [c2-02-corrientes]="Corrientes"
+  [c2-03-viento-y-hueso]="Viento y hueso"
+  [c2-04-el-nido]="El nido"
+  [c2-05-la-gran-corriente]="La gran corriente"
+  [c3-01-la-pluma]="La pluma"
+  [c3-02-rebote-y-vuelo]="Rebote y vuelo"
+  [c3-03-el-pozo]="El pozo"
+  [c3-04-plumas-y-brasas]="Plumas y brasas"
+  [c3-05-el-barranco]="El barranco"
 )
 for src in assets/src/salas/*.txt; do
   name=$(basename "$src" .txt)

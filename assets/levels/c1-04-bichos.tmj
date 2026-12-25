@@ -165,18 +165,6 @@
     },
     {
      "id": 2,
-     "gid": 102,
-     "name": "",
-     "type": "",
-     "x": 624,
-     "y": 384,
-     "width": 24,
-     "height": 24,
-     "rotation": 0,
-     "visible": true
-    },
-    {
-     "id": 3,
      "gid": 109,
      "name": "",
      "type": "",
@@ -188,11 +176,23 @@
      "visible": true
     },
     {
-     "id": 4,
+     "id": 3,
      "gid": 107,
      "name": "",
      "type": "",
      "x": 504,
+     "y": 408,
+     "width": 24,
+     "height": 24,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 4,
+     "gid": 102,
+     "name": "",
+     "type": "",
+     "x": 600,
      "y": 408,
      "width": 24,
      "height": 24,
