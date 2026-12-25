@@ -15,6 +15,7 @@ Estado: Fases 0–4 hechas salvo el ajuste en hardware real y lo de Steam. **Cap
 | `crates/crock` | Capa de plataforma SDL3: ventana, bucle, entrada (teclado + mando), render interpolado con cámara, HUD, métricas. |
 | `tools/solver` | Solver de salas: busca una ruta hasta la salida y la guarda como repetición. |
 | `tools/gen_art.py`, `tools/import_crock.py`, `tools/svg_pixels.py`, `tools/ascii2tmj.py` | Pixel art del terreno, importador de la hoja de Crock, rasterizador de SVG de píxeles y conversor de bocetos ASCII a Tiled. |
+| `tools/import_tiras.py` | Limpia las tiras de animación nuevas de Crock (`assets/src/crock/`). Ver [docs/MESHY.md](docs/MESHY.md). |
 | `assets/tuning.cfg` | Constantes de movimiento; **se recargan en caliente** al guardar. |
 | `assets/levels/` | Salas de Tiled (`.tmj`), tilesets (`.tsj`) y capítulos (`capituloN.txt`). Ver [docs/NIVELES.md](docs/NIVELES.md). |
 | `assets/gfx/` | Pixel art (24 px por tile, 3 px por unidad de física): terreno, objetos, fondo de cueva en tres capas con parallax. Crock viene de su hoja de sprites en `assets/src/`. |
