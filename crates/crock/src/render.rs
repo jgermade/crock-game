@@ -303,9 +303,19 @@ fn draw_wind(canvas: &mut WindowCanvas, world: &World, view: &View, z: &crock_si
     let secs = world.tick as f32 / crock_sim::SIM_HZ as f32;
     let (x0, y0, w, h) = (z.x as f32, z.y as f32, z.w as f32, z.h as f32);
     canvas.set_blend_mode(sdl3::render::BlendMode::Blend);
-    canvas.set_draw_color(Color::RGBA(170, 200, 230, 18));
+    canvas.set_draw_color(Color::RGBA(150, 205, 240, 38));
     let _ = canvas.fill_rect(view.rect(x0, y0, w, h));
     let px = 1.0 / ART;
+    // Bordes marcados: se tiene que ver de un vistazo dónde empieza y acaba.
+    canvas.set_draw_color(Color::RGBA(185, 225, 250, 70));
+    for x in [x0, x0 + w - px] {
+        let _ = canvas.fill_rect(view.rect(x, y0, px, h));
+    }
+    // La boca de arriba se deshace en franjas: ahí deja de empujar.
+    for i in 0..4 {
+        canvas.set_draw_color(Color::RGBA(185, 225, 250, 34 - 8 * i));
+        let _ = canvas.fill_rect(view.rect(x0, y0 - (i + 1) as f32, w, 1.0));
+    }
     // Una raya por cada 2 px de ancho (en unidades), con velocidad y fase propias.
     let n = (w / 2.0).ceil() as u32;
     for i in 0..n {
@@ -315,7 +325,7 @@ fn draw_wind(canvas: &mut WindowCanvas, world: &World, view: &View, z: &crock_si
             .wrapping_mul(2_246_822_519);
             (v >> 8) as f32 / (1u32 << 24) as f32
         };
-        let len = 3.0 + hsh(1) * 5.0;
+        let len = 4.0 + hsh(1) * 7.0;
         let speed = 50.0 + hsh(2) * 50.0;
         let span = h + len;
         let y = y0 + h - (secs * speed + hsh(3) * span).rem_euclid(span);
@@ -325,7 +335,7 @@ fn draw_wind(canvas: &mut WindowCanvas, world: &World, view: &View, z: &crock_si
         if bottom <= top {
             continue;
         }
-        let a = 50.0 + hsh(6) * 70.0;
+        let a = 110.0 + hsh(6) * 100.0;
         canvas.set_draw_color(Color::RGBA(215, 230, 245, a as u8));
         let _ = canvas.fill_rect(view.rect(x, top, px, bottom - top));
     }

@@ -88,7 +88,8 @@ En lugar del doble salto, el personaje **golpea con la porra contra algo para im
 
 ### Fase 5 — Más contenido
 - [x] Capítulo 2, «Las corrientes» *(5 salas: corrientes de aire y colmillo de mamut = doble carga; comprobadas con el solver, también que sin la mecánica nueva no se pasan)*
-- [ ] Probar jugando: dificultad de «El nido» y «La gran corriente», fuerza de la corriente (`wind_rise`, `wind_accel`)
+- [x] Salas de los capítulos 1 y 2 jugadas con guiones y retraso de reacción; corregidas seis que pedían precisión de máquina *(ver docs/NIVELES.md)*
+- [ ] Probar con jugadores reales: diversión y sensación de la dificultad
 - [ ] Más power-ups temporales por sala (sílex, pluma…)
 - [x] Golpe contra paredes, suelo y techo (impulso normal, no recarga); más control en el aire (`air_mult = 1`)
 - [x] Animación del golpe: preparación, golpe con estela y recogida *(con los frames de la hoja actual; pendiente: sprites nuevos de Crock en pixel art)*

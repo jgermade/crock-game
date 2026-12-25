@@ -77,6 +77,29 @@ tools/solve_all.sh                          # todas
 tools/solve_all.sh c2-01-el-colmillo.tmj    # sólo esa
 ```
 
+### Jugarla con un guion
+
+Que el solver encuentre una ruta no significa que una persona pueda pasarla:
+encuentra huecos de milisegundos y rebotes que nadie haría. Para comprobarlo,
+cada sala tiene un guion en `assets/src/guiones/` con las decisiones de un
+jugador por el camino previsto (sintaxis en `tools/solver/src/play.rs`):
+
+```bash
+cargo run --release -p crock-solver -- assets/levels/mi-sala.tmj \
+  --tuning=assets/tuning.cfg --play=mi-guion.txt --out=partida.rep
+```
+
+Muestra la partida paso a paso y la repite 1000 veces con hasta 60 ms de
+retraso al azar en cada decisión (`--react`, `--runs`). Un test exige al menos
+un 80 % de partidas ganadas. Reglas prácticas que han salido de jugar así:
+
+- Entre rocas a la misma altura, **6 tiles** es cómodo; con 7 se pierde altura
+  en cada rebote y la cadena acaba fallando.
+- Sobre una roca, deja libre la altura del impulso (**4,6 tiles** la roca,
+  **7,7** el hueso) contando desde lo más alto que se puede golpear.
+- Una corriente tiene que servir también si el jugador sube hasta arriba antes
+  de moverse.
+
 ## Bocetos ASCII (la fuente de las salas incluidas)
 
 Las salas del juego se generan desde bocetos en `assets/src/salas/*.txt` con

@@ -1,0 +1,19 @@
+L x<35.6
+LJ x<33
+J y>26.8
+JDX golpe
+L 0.35
+LJ 0.4
+- suelo
+L x<21.9
+LJ x<17.6
+J y>20
+JDX golpe        # hueso
+LJ x<13
+- suelo
+J 0.25
+JDX golpe
+L 0.6
+LJ 0.5
+L 1
+LJ 1

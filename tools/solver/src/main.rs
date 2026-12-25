@@ -19,6 +19,11 @@
 //!
 //! Con `--trace=ruta.rep` no busca: reproduce la ruta y lista lo que pasa
 //! (golpes, agarres, colmillo...), para ver si usa la mecánica prevista.
+//!
+//! Con `--play=guion.txt` juega un guion de decisiones (ver `play.rs`) y lo
+//! repite `--runs` veces con hasta `--react` ms de retraso en cada una.
+
+mod play;
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -278,6 +283,9 @@ fn main() {
     let mut trace_path = None;
     let mut jitter_path = None;
     let mut jitter_ticks = 4i32;
+    let mut play_path = None;
+    let mut react_ms = 60;
+    let mut runs = 1000;
     for a in std::env::args().skip(1) {
         let (k, v) = a.split_once('=').unwrap_or((a.as_str(), ""));
         match k {
@@ -288,6 +296,9 @@ fn main() {
             "--trace" => trace_path = Some(v.to_string()),
             "--jitter" => jitter_path = Some(v.to_string()),
             "--jitter-ticks" => jitter_ticks = v.parse().expect("--jitter-ticks=N"),
+            "--play" => play_path = Some(v.to_string()),
+            "--react" => react_ms = v.parse().expect("--react=MS"),
+            "--runs" => runs = v.parse().expect("--runs=N"),
             "--late" => LATE_TICKS.store(
                 v.parse::<usize>().expect("--late=N"),
                 std::sync::atomic::Ordering::Relaxed,
@@ -314,6 +325,10 @@ fn main() {
     if !map.zones.iter().any(|z| z.kind == ZoneKind::Exit) {
         eprintln!("la sala no tiene salida");
         std::process::exit(2);
+    }
+    if let Some(p) = play_path {
+        play::play(map, tuning, &p, out.as_deref(), react_ms, runs);
+        return;
     }
     if let Some(p) = trace_path {
         trace(map, tuning, &p);

@@ -1,0 +1,12 @@
+R x>14.4
+RJ x>17.6
+J y>16.2
+JDX golpe
+R 0.55
+RJ 0.2
+- suelo
+R x>27.6
+RJ x>30.4
+J y>9.8
+JDX golpe
+R 3

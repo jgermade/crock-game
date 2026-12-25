@@ -546,9 +546,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         // Efectos, sonido y vibración a partir de los eventos de la simulación.
+        let mut completed = false;
         for ev in world.events.drain(..) {
             match ev {
                 SimEvent::ChapterComplete => {
+                    completed = true;
                     let msg = format!(
                         "{} completado - muertes: {}",
                         chapters[chapter].name, world.deaths
@@ -566,6 +568,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             audio.on_event(&ev);
             fx.handle(&ev);
+        }
+        // Al siguiente capítulo. Las repeticiones son de un solo capítulo: ahí
+        // se vuelve a la primera sala, como hace la simulación.
+        if completed
+            && opts.replay.is_none()
+            && opts.record.is_none()
+            && let Some(next) = assets::next_chapter(&chapters, chapter)
+        {
+            match load(next, world.tuning.clone()) {
+                Ok(w) => {
+                    chapter = next;
+                    world = w;
+                    acc_ns = 0;
+                }
+                Err(e) => eprintln!("[crock] {e}"),
+            }
         }
         if !menu.is_open() {
             fx.update(frame_dt);
